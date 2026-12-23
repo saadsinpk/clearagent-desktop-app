@@ -4,6 +4,7 @@ const { app, BrowserWindow, session, shell, ipcMain, screen, Menu, Notification,
 const path = require("node:path");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
+const { makeOwnSite } = require("./own-site");
 
 const brandId = process.env.CLEARAGENT_BRAND || "clearagent";
 if (!/^[a-z0-9-]+$/.test(brandId)) throw new Error(`bad brand id: ${brandId}`);
@@ -26,12 +27,11 @@ if (SMOKE_OUT) {
 }
 if (process.env.CLEARAGENT_USER_DATA) app.setPath("userData", process.env.CLEARAGENT_USER_DATA);
 
-const sameOrigin = (u) => {
-  try {
-    return new URL(u).origin === origin;
-  } catch {
-    return false;
-  }
+const sameOrigin = makeOwnSite(startUrl); // own site: the brand host and its subdomains (src/own-site.js)
+/** The own-site origin the window is on now (an org subdomain after login), else the brand's. */
+const currentOrigin = () => {
+  const u = mainWindow?.webContents.getURL();
+  return u && sameOrigin(u) ? new URL(u).origin : origin;
 };
 const isWeb = (u) => /^https?:\/\//i.test(u);
 
@@ -116,7 +116,7 @@ function createWindow() {
     writeJson(path.join(app.getPath("userData"), "window-state.json"), { ...b, maximized: win.isMaximized() });
   });
 
-  // Pop-ups on our own origin (e.g. a print view) open as app windows; any
+  // Pop-ups on our own site (e.g. a print view) open as app windows; any
   // other site opens in the user's normal browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (sameOrigin(url)) return { action: "allow" };
@@ -186,7 +186,7 @@ ipcMain.handle("ca:notify", (e, n = {}) => {
     mainWindow.focus();
     if (typeof n.url === "string") {
       try {
-        const u = new URL(n.url, origin);
+        const u = new URL(n.url, currentOrigin());
         if (sameOrigin(u.href)) mainWindow.loadURL(u.href);
       } catch {}
     }
@@ -206,7 +206,7 @@ function buildMenu() {
       submenu: [
         { label: "Print…", accelerator: "CmdOrCtrl+P", click: () => focused()?.webContents.print({ printBackground: true }) },
         { type: "separator" },
-        { label: "Home", accelerator: "CmdOrCtrl+Shift+H", click: () => mainWindow?.loadURL(new URL("/home", origin).href) },
+        { label: "Home", accelerator: "CmdOrCtrl+Shift+H", click: () => mainWindow?.loadURL(new URL("/home", currentOrigin()).href) },
         { type: "separator" },
         isMac ? { role: "close" } : { role: "quit" },
       ],
