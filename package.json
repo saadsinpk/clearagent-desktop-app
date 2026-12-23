@@ -1,0 +1,49 @@
+{
+  "name": "clearagent-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ClearAgent desktop app: the web app in its own window, with direct printing and client headers.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/smoke.mjs",
+    "dist:mas-dev": "electron-builder --mac mas-dev --arm64",
+    "dist:mas": "electron-builder --mac mas --universal"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.1"
+  },
+  "author": "ClearAgent",
+  "build": {
+    "appId": "io.clearagent.desktop",
+    "productName": "ClearAgent",
+    "copyright": "\u00a9 2026 ClearAgent",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "brand/**",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.business",
+      "icon": "build/icon.png",
+      "minimumSystemVersion": "12.0"
+    },
+    "mas": {
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "hardenedRuntime": false,
+      "provisioningProfile": "build/embedded.provisionprofile"
+    },
+    "masDev": {
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "hardenedRuntime": false,
+      "provisioningProfile": "build/dev.provisionprofile"
+    }
+  }
+}
